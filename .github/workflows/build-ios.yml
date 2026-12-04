@@ -7,14 +7,22 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 30
+    runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - name: 1 拉取代码
         uses: actions/checkout@v4
 
-      - name: 2 看看 Xcode 版本
-        run: xcodebuild -version
+      - name: 2 选择完整的 Xcode
+        run: |
+          set -e
+          if ! xcodebuild -version >/dev/null 2>&1; then
+            echo "默认不是完整 Xcode，切换到最新的"
+            LATEST=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+            echo "使用 $LATEST"
+            sudo xcode-select -s "$LATEST"
+          fi
+          xcodebuild -version
 
       - name: 3 编译（不签名）
         run: |

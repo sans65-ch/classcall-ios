@@ -1,40 +1,41 @@
 @echo off
-chcp 65001 >nul
 cd /d "%~dp0"
+title ÍÆËÍ iOS Ô´Âëµ½ GitHub
 
 echo ================================================
-echo   æŠŠ iOS å‘é€ç«¯æºç æ¨åˆ° GitHubï¼ˆsans65-chï¼‰
+echo   °Ñ iOS ·¢ËÍ¶ËÔ´ÂëÍÆµ½ GitHub (sans65-ch)
 echo ================================================
 echo.
-echo å‰æï¼šå…ˆåœ¨ GitHub ä¸Šå»ºä¸€ä¸ªç©ºä»“åº“ï¼Œåå­—å¿…é¡»æ˜¯ classcall-ios
-echo       å»ºçš„æ—¶å€™ **ä¸è¦** å‹¾é€‰ README / .gitignore / license
-echo       åœ°å€ï¼šhttps://github.com/new
-echo.
-pause
 
-git remote remove origin >nul 2>nul
-git remote add origin https://github.com/sans65-ch/classcall-ios.git
+where git >nul 2>nul
+if errorlevel 1 (
+  echo [´íÎó] ÕâÌ¨µçÄÔÃ»ÕÒµ½ git£¬ÇëÏÈ°²×° Git for Windows¡£
+  pause
+  exit /b 1
+)
+
+git remote get-url origin >nul 2>nul
+if errorlevel 1 (
+  git remote add origin https://github.com/sans65-ch/classcall-ios.git
+)
 git branch -M main
 
-echo.
-echo æ­£åœ¨æ¨é€â€¦â€¦ å¦‚æœå¼¹å‡º GitHub ç™»å½•çª—å£ï¼Œç™»å½•ä½ è‡ªå·±çš„è´¦å·å³å¯ã€‚
+echo ÕıÔÚÍÆËÍ¡­¡­ Èç¹ûµ¯³ö GitHub µÇÂ¼´°¿Ú£¬ÇëÓÃ sans65-ch µÇÂ¼²¢ÊÚÈ¨¡£
 echo.
 git push -u origin main
-
 if errorlevel 1 (
   echo.
-  echo [å¤±è´¥] è¯·æ£€æŸ¥ï¼š
-  echo   1. ä»“åº“ classcall-ios æ˜¯å¦å·²ç»å»ºå¥½ï¼ˆä¸”æ²¡æœ‰ä»»ä½•åˆå§‹åŒ–æ–‡ä»¶ï¼‰
-  echo   2. ç™»å½•çš„æ˜¯ä¸æ˜¯ sans65-ch è¿™ä¸ªè´¦å·
+  echo [Ê§°Ü] ³£¼ûÔ­Òò£º
+  echo   1. ²Ö¿â classcall-ios ½¨µÄÊ±ºò¹´ÁË README / .gitignore£¬ĞèÒªÉ¾µô²Ö¿âÖØ½¨³É¿ÕµÄ
+  echo   2. µÇÂ¼µÄ²»ÊÇ sans65-ch ÕËºÅ
+  echo   3. ÍøÂçÎÊÌâ£¬ÖØĞÂË«»÷Ò»´ÎÕâ¸öÎÄ¼ş¼´¿É
   echo.
   pause
   exit /b 1
 )
 
 echo.
-echo [æˆåŠŸ] å·²ç»æ¨ä¸Šå»äº†ã€‚
-echo æµè§ˆå™¨æ‰“å¼€ä¸‹é¢è¿™ä¸ªåœ°å€çœ‹ç¼–è¯‘è¿›åº¦ï¼š
-echo   https://github.com/sans65-ch/classcall-ios/actions
-echo.
+echo [³É¹¦] ÒÑ¾­ÍÆÉÏÈ¥ÁË£¬Actions »á×Ô¶¯¿ªÊ¼±àÒë¡£
+echo ´ò¿ª£º https://github.com/sans65-ch/classcall-ios/actions
 start "" https://github.com/sans65-ch/classcall-ios/actions
 pause
