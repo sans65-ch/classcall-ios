@@ -1,0 +1,32 @@
+三步把 iOS 源码推上去（不用装 Git 以外的任何东西）
+======================================================================
+
+第 0 步：先在 GitHub 建空仓库
+   打开 https://github.com/new
+   仓库名填：classcall-ios
+   可见性：Private / Public 都行
+   ★ 下面的 Add README / .gitignore / license 一个都不要勾
+   点 Create repository
+
+第 1 步：双击本文件夹里的「推送到GitHub.bat」
+   第一次会弹出一个 GitHub 登录窗口（Git Credential Manager），
+   用 sans65-ch 登录并授权即可，之后会自动 push。
+
+第 2 步：等编译
+   浏览器会自动打开 https://github.com/sans65-ch/classcall-ios/actions
+   里面有一条 build-ios 在跑，5~10 分钟变成绿色 ✓，
+   点进去 → 页面最下面的 Artifacts → 下载 ClassCall-unsigned-ipa.zip，
+   解压就是 ClassCall-unsigned.ipa。
+
+如果 Actions 那条变成红色 ✗：
+   点进去把报错截图发给我，通常是工程配置要改一两行，我改完你再推一次。
+
+补充
+----------------------------------------------------------------------
+  · 本文件夹已经是做好提交的 git 仓库（main 分支，有一次提交），
+    不需要你再 git init。
+  · 想改代码：改完在同一目录执行
+        git add -A
+        git commit -m "改了什么"
+        git push
+  · 不想用这个 bat，也可以用网页手动上传，见 源码\发送端-iOS\iOS云编译说明.txt。

@@ -1,0 +1,60 @@
+iOS 云编译说明（没有 Mac 也能拿到 ipa）
+======================================================================
+
+一、这是什么
+----------------------------------------------------------------------
+苹果只允许在 macOS 上编译 iOS 程序。GitHub 提供免费的 macOS 构建机，
+所以可以把工程放上去，让苹果的机器帮你编译，全程不需要你买 Mac。
+
+本目录已经带好配置文件（.github/workflows/build-ios.yml），你不用改任何
+代码，只要把文件传上去。
+
+注意：云端编译出来的是「未签名」的 ipa。iOS 必须用你自己的 Apple ID
+签名才能装到 iPhone 上（Windows 上用 Sideloadly 就能签，见第四节）。
+
+二、第一次配置（约 10 分钟）
+----------------------------------------------------------------------
+1. 注册 GitHub 账号：https://github.com （免费）。
+
+2. 新建一个仓库（右上角 + → New repository）：
+     名字随便，例如 classcall-ios
+     选 Private（私有）也可以，免费账号同样能用 Actions。
+
+3. 把「发送端-iOS」文件夹里的所有内容传到仓库根目录：
+     最简单的办法：在仓库页面点 "uploading an existing file"，
+     把 ClassCall/ 、ClassCall.xcodeproj/ 、.github/ 三个文件夹
+     一起拖进去，点 Commit changes。
+     （.github 是隐藏文件夹，Windows 资源管理器要打开「显示隐藏文件」才看得到。）
+   如果你会用 git，也可以：
+     cd 发送端-iOS
+     git init && git add . && git commit -m "init"
+     git remote add origin https://github.com/你的账号/classcall-ios.git
+     git push -u origin main
+
+4. 传完点仓库顶部「Actions」标签，左边选 build-ios，
+   右边点「Run workflow」→ 再点绿色的「Run workflow」。
+
+三、拿结果（5~10 分钟）
+----------------------------------------------------------------------
+   等那条记录变成绿色 ✓，点进去 → 页面最下面「Artifacts」里
+   下载 ClassCall-unsigned-ipa.zip，解压就是 ClassCall-unsigned.ipa。
+
+   如果显示红色 ✗：点进去把报错那一段截图发我，我来改工程配置。
+   （这份工程我在 Windows 上没法真正编译验证，第一次跑可能还要修一两处。）
+
+四、装到 iPhone（需要一台 iPhone + 一个 Apple ID）
+----------------------------------------------------------------------
+1. Windows 上装 Sideloadly：https://sideloadly.io
+   （它会用 iTunes 的驱动，装好 iTunes 或 Apple Devices 即可。）
+2. 打开 Sideloadly，把 ClassCall-unsigned.ipa 拖进去，
+   Apple ID 填你自己的（免费账号就行），点 Start。
+3. iPhone 上：设置 → 通用 → VPN 与设备管理 → 信任你的 Apple ID。
+4. 桌面出现「班级远程点名」，能用了。
+   免费签名 7 天过期，过期后再跑一次 Sideloadly 即可。
+
+五、没有 iPhone 的情况
+----------------------------------------------------------------------
+   ipa 只能装到真 iPhone / iPad 上，装不进任何「模拟器」——
+   iOS 模拟器本身也只能在 Mac 上跑。这种情况不用折腾，直接用
+   接收端自带的网页版（iPhone、安卓、电脑浏览器都能开），功能和这个
+   App 一模一样，还不受 7 天签名限制。
