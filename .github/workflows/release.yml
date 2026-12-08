@@ -37,17 +37,18 @@ jobs:
         working-directory: receiver
         run: python -m PyInstaller ClassCallReceiver.spec --distpath ../out --workpath ../build_py --noconfirm
 
-      - name: 改成中文文件名
+      - name: 整理产物
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force release | Out-Null
-          Copy-Item out/ClassCallReceiver.exe "release/班级点名-接收端.exe"
+          Copy-Item out/ClassCallReceiver.exe "release/ClassCall-Receiver.exe"
           Get-ChildItem release | Select-Object Name,Length | Format-Table -AutoSize
 
+      # 注意：发布用的文件名必须是纯 ASCII，GitHub 会把中文文件名里的非 ASCII 字符吃掉
       - uses: actions/upload-artifact@v4
         with:
           name: windows-exe
-          path: release/班级点名-接收端.exe
+          path: release/ClassCall-Receiver.exe
 
   android-apk:
     name: 编译安卓发送端
@@ -75,16 +76,16 @@ jobs:
         working-directory: android
         run: pwsh -File build_apk.ps1
 
-      - name: 改成中文文件名
+      - name: 整理产物
         run: |
           mkdir -p release
-          cp dist_raw/ClassCallSender.apk "release/班级点名-发送端.apk"
+          cp dist_raw/ClassCallSender.apk "release/ClassCall-Sender.apk"
           ls -lh release
 
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: release/班级点名-发送端.apk
+          path: release/ClassCall-Sender.apk
 
   publish:
     name: 发布到 Releases
@@ -112,15 +113,15 @@ jobs:
           body: |
             自动编译出来的两个成品，Windows 直接双击 exe 就能用，安卓装上 apk 即可。
 
-            - `班级点名-接收端.exe` —— Windows 接收端（免安装单文件）
-            - `班级点名-发送端.apk` —— 安卓发送端
+            - `ClassCall-Receiver.exe` —— Windows 接收端（免安装单文件，运行时窗口标题是「班级远程点名」）
+            - `ClassCall-Sender.apk` —— 安卓发送端（桌面图标叫「班级远程点名」）
             - 网页版不用下载，接收端启动后手机浏览器打开界面上的 IP 就行
             - iOS 版是未签名 ipa，见 Actions 里 build-ios 的产物，用 Sideloadly 自己签
 
             这两个包是用仓库里的一次性签名密钥编出来的（没有暴露任何私钥），
             想长期升级安装请自己按 README 生成 keystore 重新编译。
           files: |
-            release/班级点名-接收端.exe
-            release/班级点名-发送端.apk
+            release/ClassCall-Receiver.exe
+            release/ClassCall-Sender.apk
             release/SHA256SUMS.txt
           fail_on_unmatched_files: true

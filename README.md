@@ -11,8 +11,10 @@
 
 | 文件 | 说明 |
 |---|---|
-| `班级点名-接收端.exe` | Windows 免安装单文件，双击就能跑 |
-| `班级点名-发送端.apk` | 安卓，装上就能用 |
+| `ClassCall-Receiver.exe` | Windows 接收端（免安装单文件，双击就能跑） |
+| `ClassCall-Sender.apk` | 安卓发送端，装上就能用 |
+
+（下载下来想改名成「班级点名-接收端.exe」之类的中文名也没问题，不影响运行。）
 
 这两个包由 GitHub Actions 自动编译（见 `.github/workflows/release.yml`：Windows 上打 exe、
 Linux 上打 apk，然后一起发到 Releases），不需要任何私人密钥。
