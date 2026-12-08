@@ -1,0 +1,59 @@
+iOS 云编译说明（没有 Mac 也能拿到 ipa）
+======================================================================
+
+一、这是什么
+----------------------------------------------------------------------
+苹果只允许在 macOS 上编译 iOS 程序。GitHub 提供免费的 macOS 构建机，
+所以把工程放上去，让它的机器帮你编译，全程不需要买 Mac。
+
+仓库里已经配好 .github/workflows/build-ios.yml，编译参数都写死了，
+你不用改任何代码，push 上去就会自动编译。
+
+    ios/ClassCall/              源码
+    ios/ClassCall.xcodeproj/    工程文件
+    .github/workflows/build-ios.yml   云端编译配置（在仓库根目录）
+
+注意：云端编出来的是「未签名」的 ipa。iOS 必须用你自己的 Apple ID
+签名才能装进 iPhone（Windows 上用 Sideloadly 签，见第四节）。
+
+二、跑一次云编译（约 10 分钟）
+----------------------------------------------------------------------
+1. 代码推到 GitHub（本仓库已经推好了，这一步通常是现成的）。
+
+2. 打开仓库页面 → 顶部「Actions」标签 → 左边选 build-ios。
+
+3. 点右边「Run workflow」→ 绿色的「Run workflow」。
+   （push 到 main 时也会自动跑一次。）
+
+三、拿结果（5~10 分钟）
+----------------------------------------------------------------------
+   等那条记录变成绿色 ✓，点进去 → 页面最下面「Artifacts」里
+   下载 ClassCall-unsigned-ipa.zip，解压就是 ClassCall-unsigned.ipa。
+
+   如果显示红色 ✗：点进去把报错那一段发我，我来改工程配置。
+   （这份工程在 Windows 上没法真正编译验证，第一次跑可能还要修一两处。）
+
+四、装到 iPhone（需要一台 iPhone + 一个 Apple ID）
+----------------------------------------------------------------------
+1. Windows 上装 Sideloadly：https://sideloadly.io
+   （它用 iTunes 的驱动，装好 iTunes 或 Apple Devices 即可。）
+2. 打开 Sideloadly，把 ClassCall-unsigned.ipa 拖进去，
+   Apple ID 填你自己的（免费账号就行），点 Start。
+3. iPhone 上：设置 → 通用 → VPN 与设备管理 → 信任你的 Apple ID。
+4. 桌面出现「班级远程点名」，能用了。
+   免费签名 7 天过期，过期后再跑一次 Sideloadly 即可。
+
+五、没有 iPhone 的情况
+----------------------------------------------------------------------
+   ipa 只能装到真 iPhone / iPad 上，装不进任何「模拟器」——
+   iOS 模拟器本身也只能在 Mac 上跑。这种情况不用折腾，直接用
+   接收端自带的网页版（iPhone、安卓、电脑浏览器都能开），功能和这个
+   App 一模一样，还不受 7 天签名限制。
+
+六、报 "configuration is not supported"
+----------------------------------------------------------------------
+   说明 GitHub 把那个 macOS 构建机下线了。改 .github/workflows/build-ios.yml
+   的 runs-on：
+      runs-on: macos-15      ← 当前可用
+      runs-on: macos-latest  ← 上面那个也不行时用它
+   改完 commit 再 push 一次即可。

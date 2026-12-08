@@ -1,0 +1,89 @@
+源码说明 / 二次开发
+======================================================================
+
+目录结构
+----------------------------------------------------------------------
+  接收端              老师电脑端的 Python 源码（tkinter，无第三方依赖）
+    main.py            程序入口（DPI 感知 + 启动界面）
+    ui.py              界面（自适应分辨率：按屏幕尺寸缩放字号/间距/面板宽度）
+    core.py            名单解析与维护（解析 .txt、增删学生、按姓名/学号查找）
+    net.py             UDP 广播发现 + TCP 叫号服务
+    call.py            语音叫号引擎（SAPI 中文语音、音量托管、队列）
+    relay.py           公网中继（ntfy.sh，跨网络呼叫）
+    websend.py         内置网页发送端（HTTP 45680，手机浏览器免安装呼叫）
+    make_icon.py       生成程序图标（assets/app_src.png -> app.ico / app.png）
+    assets/            图标：app_src.png 是原图，app.ico、app.png 是生成出来的
+                       web/ 是网页版发送端（index.html + 图标），随 exe 一起打包
+    ClassCallReceiver.spec  PyInstaller 打包配置
+
+  发送端              Android 源码（纯 framework，无 AndroidX 依赖）
+    AndroidManifest.xml
+    src/com/classcall/sender/MainActivity.java
+    res/               布局、样式、图标
+                       布局里 deviceBtn 就是「发送到哪台电脑」按钮（多台电脑保存在
+                       SharedPreferences 的 devices / selected_device 里）
+                       mipmap-* 为启动图标，mipmap-anydpi-v26 为自适应图标（Android 8+）
+    assets_src/        启动图标原图 sender_src.png
+    make_icons.py      由 assets_src/sender_src.png 生成各尺寸启动图标
+    build_apk.ps1      命令行打包 APK 的脚本（aapt2 + javac + d8 + apksigner）
+    merge_dex.py       把 classes.dex 打进 APK
+    tools/r8.jar       独立 R8（系统 build-tools 自带的 d8 版本过旧会崩）
+    classcall.jks      签名证书（口令 classcall2024，仅用于本应用）
+
+  发送端-iOS          iOS 源码（SwiftUI，需要 Mac + Xcode 编译）
+    ClassCall.xcodeproj    Xcode 工程（直接双击打开）
+    ClassCall/             源码、Info.plist、Assets.xcassets（含 1024 图标）
+                           DeviceStore.swift 是「多台电脑」的存储与选择界面
+    iOS打包说明.txt         在 Mac 上怎么跑起来、怎么换图标
+
+重新打包
+----------------------------------------------------------------------
+接收端（需要 Python 3.12 + pyinstaller + comtypes）：
+    cd 接收端
+    python make_icon.py            （只在换图标时跑，不改图标可跳过）
+    python -m PyInstaller ClassCallReceiver.spec --distpath ..\dist_raw --workpath ..\build --noconfirm
+    产物在 ..\dist_raw\ClassCallReceiver.exe
+
+发送端（需要 JDK 11+ 和 Android SDK build-tools 34 / platform 34）：
+    cd 发送端
+    python make_icons.py           （只在换图标时跑，不改图标可跳过）
+    powershell -ExecutionPolicy Bypass -File build_apk.ps1
+    产物在 ..\dist_raw\ClassCallSender.apk
+    脚本里的 SDK 路径按本机情况修改（默认 C:\Android\Sdk）
+
+iOS 发送端（需要 macOS + Xcode）：
+    双击 发送端-iOS\ClassCall.xcodeproj → 选自己的 Apple ID 签名 → 连手机运行
+    详见 发送端-iOS\iOS打包说明.txt
+
+换图标
+----------------------------------------------------------------------
+  接收端：把新的正方形图片覆盖 assets\app_src.png，运行 make_icon.py，再重新打包 exe。
+  发送端：把新图覆盖 assets_src\sender_src.png，运行 make_icons.py，再重新打包 apk。
+
+通信协议（自己写学生端时用得上）
+----------------------------------------------------------------------
+UDP 45678   发现
+    客户端 -> {"t":"ping"}
+    服务端 -> {"t":"pong","app":"class-call","tcp":45679,"total":55,"node":"PC-NAME"}
+
+TCP 45679   一次性请求，一行 JSON + 换行符，服务端回一行 JSON
+    {"t":"ping"}                   -> pong
+    {"t":"status"}                 -> {"t":"status","ok":true,"total":55}
+    {"t":"roster"}                 -> {"t":"roster","ok":true,"total":55,
+                                        "students":[{"sid":"","name":"张三"},...]}
+    {"t":"call","name":"张三","purpose":"到办公室"}
+                                   -> {"t":"ack","ok":true,"code":"queued|blocked",
+                                        "msg":"...","name":"张三"}
+
+HTTP 45680  网页版发送端（接收端自带，同一 WiFi 手机浏览器直接打开）
+    GET  /             发送页面（可「添加到主屏幕」，图标同 App）
+    GET  /api/ping     探活 -> {"ok":true,"total":55}
+    GET  /api/roster   名单 -> {"ok":true,"total":55,"students":[...]}
+    POST /api/call     body 同下面的 call -> {"ok":true,"code":"queued"}
+                                          或 {"ok":false,"code":"blocked","msg":"..."}
+
+公网中继   手机直接 POST https://ntfy.sh/classcall-<通道码>
+           消息体 {"t":"call","name":"张三","purpose":"到办公室"}
+           电脑端常驻订阅该通道，收到后同样校验名单并播报。
+
+名字校验、播报规则都在 core.py（名单）和 call.py（叫号引擎）里。

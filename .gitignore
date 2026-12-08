@@ -1,0 +1,31 @@
+# ---- 运行时 / 构建产物 ----
+__pycache__/
+*.py[cod]
+build/
+build_exe/
+dist/
+dist_raw/
+*.egg-info/
+
+# ---- 本地配置（含通道码，不要提交）----
+config.json
+
+# ---- 签名文件（绝不提交）----
+keystore.properties
+*.jks
+*.keystore
+
+# ---- 第三方二进制（体积大，需要时自行下载）----
+android/tools/r8.jar
+
+# ---- iOS ----
+ios/build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+
+# ---- 系统 ----
+Thumbs.db
+Desktop.ini
+.DS_Store

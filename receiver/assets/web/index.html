@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="班级远程点名">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#16324F">
+<title>班级远程点名</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #F1F5F9;
+    color: #0F172A;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    -webkit-text-size-adjust: 100%;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  header {
+    background: #16324F;
+    padding: calc(20px + env(safe-area-inset-top)) 22px 20px;
+  }
+  header h1 { margin: 0; font-size: 24px; color: #fff; letter-spacing: .5px; }
+  header p { margin: 6px 0 0; font-size: 13px; color: #A9C1D8; }
+  main { padding: 16px 16px 0; }
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+  }
+  .card.tight { padding: 16px; }
+  .label { font-size: 13px; color: #334155; }
+  .label.sub { color: #64748B; font-size: 12px; }
+  input {
+    width: 100%;
+    height: 52px;
+    margin-top: 8px;
+    padding: 0 14px;
+    font-size: 17px;
+    color: #0F172A;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    outline: none;
+    font-family: inherit;
+  }
+  input:focus { border-color: #2563EB; background: #fff; }
+  input::placeholder { color: #94A3B8; }
+  .chips { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .chip {
+    font-size: 12px;
+    color: #475569;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    border-radius: 17px;
+    padding: 8px 12px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .chip.blue { color: #2563EB; background: #EFF4FF; border-color: #DBE7FF; }
+  .chip:active { opacity: .65; }
+  .sugg { margin-top: 8px; display: none; }
+  .sugg.show { display: block; }
+  .status { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: #64748B; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #CBD5E1; flex: 0 0 auto; }
+  .dot.on { background: #16A34A; }
+  #callBtn {
+    width: 100%;
+    height: 64px;
+    border: 0;
+    border-radius: 18px;
+    background: #2563EB;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    font-family: inherit;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+    cursor: pointer;
+  }
+  #callBtn:active { background: #1D4ED8; }
+  #callBtn[disabled] { background: #A8BFF0; }
+  .result-title { font-size: 13px; color: #334155; }
+  #result {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #64748B;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+  #result.ok { color: #0F9D58; }
+  #result.err { color: #E0435C; }
+  .foot { font-size: 12px; color: #94A3B8; line-height: 1.6; padding: 0 6px 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>班级远程点名</h1>
+  <p>老师呼叫学生 · 电脑自动核对名单并播报</p>
+</header>
+
+<main>
+  <div class="card">
+    <div class="label">呼叫哪位同学</div>
+    <input id="name" type="text" placeholder="输入学生姓名" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div class="sugg" id="sugg"></div>
+
+    <div class="label" style="margin-top:14px">叫他去哪里</div>
+    <input id="purpose" type="text" placeholder="到办公室" autocomplete="off">
+    <div class="chips">
+      <div class="chip" data-purpose="到办公室">到办公室</div>
+      <div class="chip" data-purpose="到年级组">到年级组</div>
+      <div class="chip" data-purpose="回教室">回教室</div>
+    </div>
+  </div>
+
+  <div class="card tight">
+    <div class="label sub">通道码（不在同一 WiFi 时必填，电脑端「语音叫号」页显示）</div>
+    <input id="room" type="text" placeholder="例如 H6776Y" autocomplete="off" autocorrect="off" spellcheck="false" style="text-transform:uppercase">
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">正在连接…</span>
+    </div>
+  </div>
+
+  <button id="callBtn">呼&nbsp;&nbsp;叫</button>
+
+  <div class="card tight">
+    <div class="result-title">呼叫结果</div>
+    <div id="result">还没有发起呼叫</div>
+  </div>
+
+  <div class="foot">
+    名字要和电脑端名单一字不差；对不上的姓名，电脑会直接屏蔽，不会播报。<br>
+    同一 WiFi：打开电脑上显示的网址即可；不在同一 WiFi：填通道码走公网。
+  </div>
+</main>
+
+<script>
+(function () {
+  var nameEl = document.getElementById('name');
+  var purposeEl = document.getElementById('purpose');
+  var roomEl = document.getElementById('room');
+  var btn = document.getElementById('callBtn');
+  var resultEl = document.getElementById('result');
+  var dotEl = document.getElementById('dot');
+  var statusEl = document.getElementById('statusText');
+  var suggEl = document.getElementById('sugg');
+
+  var roster = [];
+  var busy = false;
+  var online = false;
+
+  function store(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) {}
+  }
+  function load(key, fallback) {
+    try { var v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; }
+  }
+
+  purposeEl.value = load('purpose', '到办公室');
+  roomEl.value = load('room', '');
+
+  function setStatus(ok, text) {
+    online = ok;
+    dotEl.className = ok ? 'dot on' : 'dot';
+    statusEl.textContent = text;
+  }
+
+  function setResult(text, level) {
+    resultEl.textContent = text;
+    resultEl.className = level || '';
+  }
+
+  function vibrate(pattern) {
+    try { if (navigator.vibrate) { navigator.vibrate(pattern); } } catch (e) {}
+  }
+
+  // ---------- 同源接口（电脑上的网页服务） ----------
+  function apiUrl(path) { return path; }
+
+  function ping() {
+    return fetch(apiUrl('api/ping'), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.ok) {
+          setStatus(true, '已连接教室电脑 · 名单 ' + (data.total || 0) + ' 人');
+          return true;
+        }
+        throw new Error('no');
+      })
+      .catch(function () {
+        var room = roomEl.value.trim().toUpperCase();
+        setStatus(false, room.length >= 4 ? ('公网通道 ' + room) : '未连接教室电脑（可填通道码）');
+        return false;
+      });
+  }
+
+  function loadRoster() {
+    return fetch(apiUrl('api/roster'), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.ok && data.students) {
+          roster = data.students.map(function (s) { return s.name; }).filter(Boolean);
+        }
+      })
+      .catch(function () {});
+  }
+
+  function renderSuggestions() {
+    var key = nameEl.value.trim();
+    if (!key || roster.length === 0) {
+      suggEl.innerHTML = '';
+      suggEl.className = 'sugg';
+      return;
+    }
+    var hits = roster.filter(function (n) { return n.indexOf(key) >= 0; }).slice(0, 12);
+    if (hits.length === 0) {
+      suggEl.innerHTML = '';
+      suggEl.className = 'sugg';
+      return;
+    }
+    suggEl.innerHTML = hits.map(function (n) {
+      return '<div class="chip blue" data-name="' + n.replace(/"/g, '&quot;') + '">' + n + '</div>';
+    }).join(' ');
+    suggEl.className = 'sugg show';
+    Array.prototype.forEach.call(suggEl.querySelectorAll('[data-name]'), function (el) {
+      el.onclick = function () {
+        nameEl.value = el.getAttribute('data-name');
+        renderSuggestions();
+      };
+    });
+  }
+
+  nameEl.addEventListener('input', renderSuggestions);
+  nameEl.addEventListener('focus', renderSuggestions);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-purpose]'), function (el) {
+    el.onclick = function () {
+      purposeEl.value = el.getAttribute('data-purpose');
+      store('purpose', purposeEl.value);
+    };
+  });
+  roomEl.addEventListener('input', function () { roomEl.value = roomEl.value.toUpperCase(); });
+  roomEl.addEventListener('blur', function () { ping(); });
+
+  function postRelay(room, name, purpose) {
+    var body = JSON.stringify({
+      t: 'call', name: name, purpose: purpose,
+      device: 'web', ts: Math.floor(Date.now() / 1000)
+    });
+    return fetch('https://ntfy.sh/classcall-' + encodeURIComponent(room), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: body
+    }).then(function (r) { return r.status; });
+  }
+
+  function send() {
+    var name = nameEl.value.trim();
+    if (!name) {
+      setResult('请先填写要呼叫的学生姓名', 'err');
+      nameEl.focus();
+      return;
+    }
+    if (busy) { return; }
+    var purpose = purposeEl.value.trim() || '到办公室';
+    purposeEl.value = purpose;
+    var room = roomEl.value.trim().toUpperCase();
+    roomEl.value = room;
+    store('purpose', purpose);
+    store('room', room);
+
+    busy = true;
+    btn.disabled = true;
+    setResult('正在发送…', '');
+    suggEl.className = 'sugg';
+
+    function finish(outcome) {
+      busy = false;
+      btn.disabled = false;
+      setResult(outcome.text, outcome.level);
+      if (outcome.clear) {
+        nameEl.value = '';
+        vibrate(30);
+      } else if (outcome.level === 'err') {
+        vibrate([12, 60, 12]);
+      }
+    }
+
+    fetch(apiUrl('api/call'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({ t: 'call', name: name, purpose: purpose })
+    }).then(function (r) {
+      if (!r.ok) { throw new Error('http ' + r.status); }
+      return r.json();
+    }).then(function (ack) {
+      if (ack && ack.ok) {
+        finish({
+          text: '✓ 已呼叫：' + name + '\n请' + name + '同学' + purpose + '\n电脑正在播报。',
+          level: 'ok', clear: true
+        });
+      } else {
+        finish({
+          text: '✕ ' + ((ack && ack.msg) || '名单里没有这位同学，已屏蔽'),
+          level: 'err', clear: false
+        });
+      }
+    }).catch(function () {
+      // 不是电脑提供的页面（或电脑没开），改走公网通道
+      if (room.length < 4) {
+        finish({
+          text: '没有连上教室电脑，也没有填通道码。\n同一 WiFi 下请打开电脑上显示的网址；不在同一 WiFi 时，填电脑端「语音叫号」页的 6 位通道码。',
+          level: 'err', clear: false
+        });
+        return;
+      }
+      postRelay(room, name, purpose).then(function (code) {
+        if (code >= 200 && code < 300) {
+          finish({
+            text: '✓ 已发送（通道 ' + room + '）\n请' + name + '同学' + purpose + '\n电脑收到后会先核对名单，名单里没有则不会播报。',
+            level: 'ok', clear: true
+          });
+        } else {
+          finish({ text: '✕ 发送失败：中继返回 HTTP ' + code, level: 'err', clear: false });
+        }
+      }).catch(function () {
+        finish({ text: '✕ 发送失败，请检查手机网络，或改用同一 WiFi。', level: 'err', clear: false });
+      });
+    });
+  }
+
+  btn.addEventListener('click', send);
+  purposeEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { purposeEl.blur(); send(); } });
+  nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { nameEl.blur(); send(); } });
+
+  ping();
+  loadRoster();
+})();
+</script>
+</body>
+</html>

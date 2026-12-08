@@ -5,6 +5,10 @@ on:
   push:
     branches: [ main, master ]
 
+defaults:
+  run:
+    working-directory: ios
+
 jobs:
   build:
     runs-on: macos-15
@@ -51,5 +55,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ClassCall-unsigned-ipa
-          path: ClassCall-unsigned.ipa
+          path: ios/ClassCall-unsigned.ipa
           retention-days: 7
