@@ -1,4 +1,4 @@
-# 打包发送端 APK：aapt2 -> javac -> d8 -> zipalign -> apksigner
+﻿# 打包发送端 APK：aapt2 -> javac -> d8 -> zipalign -> apksigner
 $ErrorActionPreference = "Stop"
 $SDK   = "C:\Android\Sdk"
 $BT    = Join-Path $SDK "build-tools\34.0.0"
