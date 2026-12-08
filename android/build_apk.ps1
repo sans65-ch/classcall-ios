@@ -62,8 +62,21 @@ if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
 Write-Host "[4/6] d8"
 $classes = @(Get-ChildItem -Recurse -Path (Join-Path $work "classes") -Filter *.class | ForEach-Object { $_.FullName })
+# build-tools 34 自带的 d8（R8 8.2）遇到新版 javac（JDK 17+）生成的
+# MethodParameters 属性会抛 NullPointerException，所以优先用新版 R8。
+# 仓库里不带这个 18MB 的 jar，缺失时自动下载一次。
+$R8URL = "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.13.25/r8-8.13.25.jar"
+if (-not (Test-Path $R8JAR)) {
+    New-Item -ItemType Directory -Force (Split-Path $R8JAR) | Out-Null
+    Write-Host "    (下载 R8 8.13.25，约 18MB，只需一次)"
+    try {
+        Invoke-WebRequest -Uri $R8URL -OutFile $R8JAR -UseBasicParsing -TimeoutSec 300
+    } catch {
+        Write-Warning "R8 下载失败，退回 build-tools 自带的 d8（JDK 太新时可能报错）"
+        Remove-Item $R8JAR -ErrorAction SilentlyContinue
+    }
+}
 if (Test-Path $R8JAR) {
-    # 内置 d8 (8.2) 遇到 javac 新版生成的 MethodParameters 属性会崩溃，这里用独立 R8
     & java -cp $R8JAR com.android.tools.r8.D8 --release --min-api 21 --lib $AJAR --output (Join-Path $work "dex") $classes
 } else {
     & $D8 --release --min-api 21 --lib $AJAR --output (Join-Path $work "dex") $classes

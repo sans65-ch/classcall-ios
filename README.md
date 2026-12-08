@@ -89,6 +89,9 @@
 
 没有这个文件时会用默认路径自动生成一个新密钥。仓库里**不包含任何签名文件**。
 
+第一次打包会自动下载 R8（约 18MB，用于生成 dex；JDK 较新时 SDK 自带的 d8 会崩），
+之后走本地缓存 `android/tools/r8.jar`（已在 .gitignore 里）。
+
 **iOS**：需要 macOS + Xcode，打开 ios/ClassCall.xcodeproj，把 Bundle Identifier
 改成自己的，选 Apple ID 签名后运行。没有 Mac 可以用 GitHub Actions 云编译
 （.github/workflows/build-ios.yml），详见 ios/iOS云编译说明.txt。
