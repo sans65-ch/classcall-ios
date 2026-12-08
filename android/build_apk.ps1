@@ -1,22 +1,31 @@
 ﻿# 打包发送端 APK：aapt2 -> javac -> d8 -> zipalign -> apksigner
+# Windows / macOS / Linux 都能跑（Windows 用 powershell，其他系统用 pwsh 7）
 $ErrorActionPreference = "Stop"
-$SDK   = "C:\Android\Sdk"
-$BT    = Join-Path $SDK "build-tools\34.0.0"
-$AJAR  = Join-Path $SDK "platforms\android-34\android.jar"
-$AAPT2 = Join-Path $BT "aapt2.exe"
-$D8    = Join-Path $BT "d8.bat"
-$ALIGN = Join-Path $BT "zipalign.exe"
-$SIGN  = Join-Path $BT "apksigner.bat"
+
+# Windows PowerShell 5.1 里没有 $IsLinux / $IsMacOS，取不到值就当 Windows
+$onWin = -not $IsLinux -and -not $IsMacOS
+$EXE   = if ($onWin) { ".exe" } else { "" }
+$PY    = if ($onWin) { "python" } else { "python3" }
+
+$SDK = if ($env:ANDROID_HOME) { $env:ANDROID_HOME }
+       elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT }
+       else { "C:\Android\Sdk" }   # 默认安装路径，按自己电脑改
+$BT    = Join-Path (Join-Path $SDK "build-tools") "34.0.0"
+$AJAR  = Join-Path (Join-Path $SDK "platforms") "android-34\android.jar"
+$AAPT2 = Join-Path $BT "aapt2$EXE"
+$D8    = Join-Path $BT $(if ($onWin) { "d8.bat" } else { "d8" })
+$ALIGN = Join-Path $BT "zipalign$EXE"
+$SIGN  = Join-Path $BT $(if ($onWin) { "apksigner.bat" } else { "apksigner" })
 $proj  = $PSScriptRoot
-$R8JAR = Join-Path $proj "tools\r8.jar"
+$R8JAR = Join-Path (Join-Path $proj "tools") "r8.jar"
 $work  = Join-Path $proj "build"
-$dist  = Join-Path $proj "..\dist_raw"
+$dist  = Join-Path (Join-Path $proj "..") "dist_raw"
 $ks    = Join-Path $proj "classcall.jks"
 $alias = "classcall"
 $pass  = "classcall2024"
 
 # 签名配置：同目录下建一个 keystore.properties（已在 .gitignore 里，不会进仓库）
-#   keystore=C:\path\to\my.jks
+#   keystore=/path/to/my.jks
 #   alias=myalias
 #   storepass=你的密码
 # 没有这个文件时用下面的默认值，并在第一次打包时自动生成 classcall.jks。
@@ -38,30 +47,34 @@ if (Test-Path $props) {
     Write-Warning "未找到 keystore.properties，使用默认测试签名（正式发布请自己生成一个）"
 }
 
-if (Test-Path $work) { Remove-Item $work -Recurse -Force }
-New-Item -ItemType Directory -Force $work, $dist, (Join-Path $work "classes"), (Join-Path $work "gen"), (Join-Path $work "dex") | Out-Null
-$resZip = Join-Path $work "res.zip"
-$baseApk = Join-Path $work "base.apk"
-$unsigned = Join-Path $work "unsigned.apk"
-$aligned = Join-Path $work "aligned.apk"
+if (-not (Test-Path $AAPT2)) { throw "找不到 $AAPT2，请检查 ANDROID_HOME / build-tools 34.0.0 是否装好" }
+
+$workDir = $work
+if (Test-Path $workDir) { Remove-Item $workDir -Recurse -Force }
+New-Item -ItemType Directory -Force $workDir, $dist, (Join-Path $workDir "classes"), (Join-Path $workDir "gen"), (Join-Path $workDir "dex") | Out-Null
+$resZip   = Join-Path $workDir "res.zip"
+$baseApk  = Join-Path $workDir "base.apk"
+$unsigned = Join-Path $workDir "unsigned.apk"
+$aligned  = Join-Path $workDir "aligned.apk"
+$dexDir   = Join-Path $workDir "dex"
 
 Write-Host "[1/6] aapt2 compile"
 & $AAPT2 compile --dir (Join-Path $proj "res") -o $resZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 compile failed" }
 
 Write-Host "[2/6] aapt2 link"
-& $AAPT2 link -o $baseApk -I $AJAR --manifest (Join-Path $proj "AndroidManifest.xml") --java (Join-Path $work "gen") --min-sdk-version 21 --target-sdk-version 34 --version-code 1 --version-name 1.0 $resZip
+& $AAPT2 link -o $baseApk -I $AJAR --manifest (Join-Path $proj "AndroidManifest.xml") --java (Join-Path $workDir "gen") --min-sdk-version 21 --target-sdk-version 34 --version-code 1 --version-name 1.0 $resZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 Write-Host "[3/6] javac"
 $sources = @()
 $sources += (Get-ChildItem -Recurse -Path (Join-Path $proj "src") -Filter *.java | ForEach-Object { $_.FullName })
-$sources += (Get-ChildItem -Recurse -Path (Join-Path $work "gen") -Filter *.java | ForEach-Object { $_.FullName })
-& javac --release 11 -nowarn -encoding UTF-8 -classpath $AJAR -d (Join-Path $work "classes") $sources
+$sources += (Get-ChildItem -Recurse -Path (Join-Path $workDir "gen") -Filter *.java | ForEach-Object { $_.FullName })
+& javac --release 11 -nowarn -encoding UTF-8 -classpath $AJAR -d (Join-Path $workDir "classes") $sources
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
 Write-Host "[4/6] d8"
-$classes = @(Get-ChildItem -Recurse -Path (Join-Path $work "classes") -Filter *.class | ForEach-Object { $_.FullName })
+$classes = @(Get-ChildItem -Recurse -Path (Join-Path $workDir "classes") -Filter *.class | ForEach-Object { $_.FullName })
 # build-tools 34 自带的 d8（R8 8.2）遇到新版 javac（JDK 17+）生成的
 # MethodParameters 属性会抛 NullPointerException，所以优先用新版 R8。
 # 仓库里不带这个 18MB 的 jar，缺失时自动下载一次。
@@ -77,14 +90,14 @@ if (-not (Test-Path $R8JAR)) {
     }
 }
 if (Test-Path $R8JAR) {
-    & java -cp $R8JAR com.android.tools.r8.D8 --release --min-api 21 --lib $AJAR --output (Join-Path $work "dex") $classes
+    & java -cp $R8JAR com.android.tools.r8.D8 --release --min-api 21 --lib $AJAR --output $dexDir $classes
 } else {
-    & $D8 --release --min-api 21 --lib $AJAR --output (Join-Path $work "dex") $classes
+    & $D8 --release --min-api 21 --lib $AJAR --output $dexDir $classes
 }
 if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
 
 Write-Host "[5/6] package + align"
-python (Join-Path $proj "merge_dex.py") $baseApk (Join-Path $work "dex\classes.dex") $unsigned
+& $PY (Join-Path $proj "merge_dex.py") $baseApk (Join-Path $dexDir "classes.dex") $unsigned
 if ($LASTEXITCODE -ne 0) { throw "merge dex failed" }
 & $ALIGN -f -p 4 $unsigned $aligned
 if ($LASTEXITCODE -ne 0) { throw "zipalign failed" }
